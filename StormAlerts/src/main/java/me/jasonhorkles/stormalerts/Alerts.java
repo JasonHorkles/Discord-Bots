@@ -83,6 +83,10 @@ public class Alerts {
         // For each alert
         for (Object object : alerts) {
             JSONObject alert = new JSONObject(object.toString());
+
+            String alertType = alert.getString("messageType");
+            if (!alertType.equals("Alert") && !alertType.equals("Update")) continue;
+
             String description = alert.getString("description");
 
             // Replace extra spaces with a single space
@@ -105,16 +109,40 @@ public class Alerts {
                 nwf,
                 da
             };
+
+            String areaLower = area.toLowerCase();
+            String descriptionLower = description.toLowerCase();
+
             boolean irrelevantLoc = true;
             for (String location : locations) {
                 String locationLower = location.toLowerCase();
-                if (area.toLowerCase().contains(locationLower) || description.toLowerCase().contains(
-                    locationLower)) {
+                if (areaLower.contains(locationLower) || descriptionLower.contains(locationLower)) {
                     irrelevantLoc = false;
                     break;
                 }
             }
             if (irrelevantLoc) continue;
+
+            // NWF-only
+            boolean nwfInArea = areaLower.contains(nwf.toLowerCase());
+            boolean nwfNotInDesc = !descriptionLower.contains(nwf.toLowerCase());
+
+            String[] otherLocations = {
+                fa,
+                ce,
+                ka,
+                da
+            };
+            boolean otherLocsNotPresent = true;
+            for (String other : otherLocations) {
+                String otherLower = other.toLowerCase();
+                if (areaLower.contains(otherLower) || descriptionLower.contains(otherLower)) {
+                    otherLocsNotPresent = false;
+                    break;
+                }
+            }
+
+            boolean isNwfOnly = nwfInArea && nwfNotInDesc && otherLocsNotPresent;
 
             // Format small headers
             // Seen NWS formats for headers:
@@ -154,9 +182,6 @@ public class Alerts {
 
             // Finally, bold the relevant areas
             description = boldAreas(description);
-
-            String alertType = alert.getString("messageType");
-            if (!alertType.equals("Alert") && !alertType.equals("Update")) continue;
 
             String id = alert.getString("id").replaceFirst("urn:oid:", "");
             // For each message in the channel
@@ -257,9 +282,10 @@ public class Alerts {
 
             switch (alertType) {
                 case "Alert" -> {
-                    String message = "<@&850471646191812700>\n**[" + severity.toUpperCase() + "] " + event + "** for " + boldArea;
+                    String ping = isNwfOnly ? "" : "<@&850471646191812700>\n";
+                    String message = ping + "**[" + severity.toUpperCase() + "] " + event + "** for " + boldArea;
                     if (severity.equalsIgnoreCase("Extreme")) message = message.replaceFirst(
-                        "<@&850471646191812700>\n",
+                        ping,
                         "<@&850471646191812700>\n<a:weewoo:1083615022455992382> ");
 
                     dontDeleteMe.add(alertChannel.sendMessage(message).setEmbeds(embed.build()).complete()
