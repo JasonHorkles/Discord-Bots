@@ -407,6 +407,8 @@ public class Alerts {
         else if (event.toLowerCase().contains("storm") || event.contains("Weather Statement"))
             return "https://i.imgur.com/ZetclP9.png";
 
+        else if (event.contains("Tornado")) return "https://i.imgur.com/n1FnZAb.gif";
+
         else return "https://i.imgur.com/IknTfHZ.png";
     }
 }
